@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FishBae Cutline Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #161619;
+    --border: #2a2a30;
+    --accent: #ff5f40;
+    --accent2: #ffcc00;
+    --text: #f0ede8;
+    --muted: #6b6b75;
+    --success: #4ade80;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 28px 40px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 20px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  header span {
+    color: var(--accent);
+  }
+
+  .badge {
+    margin-left: auto;
+    background: rgba(255,95,64,0.12);
+    border: 1px solid rgba(255,95,64,0.3);
+    color: var(--accent);
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+  }
+
+  .panel {
+    border-right: 1px solid var(--border);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(255,95,64,0.06);
+  }
+  .upload-zone input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2rem; margin-bottom: 10px; display: block; }
+  .upload-zone p { font-size: 0.85rem; color: var(--muted); }
+  .upload-zone strong { color: var(--text); font-weight: 500; display: block; margin-bottom: 4px; }
+
+  /* Controls */
+  .control-group { display: flex; flex-direction: column; gap: 14px; }
+
+  .slider-row {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .slider-header {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .slider-header label { font-size: 0.82rem; color: var(--text); }
+  .slider-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 700;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* Color picker */
+  .color-row {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .color-row label { font-size: 0.82rem; flex: 1; }
+  .color-swatch {
+    width: 28px; height: 28px; border-radius: 8px;
+    border: 2px solid var(--border);
+    cursor: pointer; overflow: hidden; position: relative;
+  }
+  .color-swatch input[type=color] {
+    position: absolute; inset: -4px; width: 140%; height: 140%;
+    cursor: pointer; border: none; padding: 0; background: none;
+  }
+
+  .presets {
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .preset-btn {
+    width: 24px; height: 24px; border-radius: 6px;
+    border: 2px solid transparent; cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .preset-btn:hover { transform: scale(1.15); }
+  .preset-btn.active { border-color: white; }
+
+  /* Action buttons */
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem; font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover { background: #ff7a5a; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-secondary:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn-secondary { flex: 1; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .toggle-row label { font-size: 0.82rem; }
+  .toggle {
+    width: 38px; height: 20px;
+    background: var(--border); border-radius: 10px;
+    position: relative; cursor: pointer; transition: background 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: white; transition: left 0.2s;
+  }
+  .toggle.on::after { left: 21px; }
+
+  /* Canvas area */
+  .canvas-area {
+    display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+
+  .canvas-toolbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .zoom-label { font-size: 0.78rem; color: var(--muted); }
+  .zoom-btns { display: flex; gap: 4px; }
+  .zoom-btn {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-size: 0.9rem; cursor: pointer;
+    display: grid; place-items: center; transition: all 0.15s;
+  }
+  .zoom-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .status-pill {
+    margin-left: auto;
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 500;
+  }
+  .status-pill.idle { background: rgba(107,107,117,0.2); color: var(--muted); }
+  .status-pill.processing { background: rgba(255,204,0,0.15); color: var(--accent2); }
+  .status-pill.done { background: rgba(74,222,128,0.15); color: var(--success); }
+
+  .canvas-viewport {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    position: relative;
+    background-image: radial-gradient(circle, #1f1f23 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .canvas-wrapper {
+    position: relative;
+    display: inline-block;
+    transition: transform 0.3s;
+  }
+
+  #mainCanvas {
+    display: block;
+    border-radius: 4px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty-state .big-icon { font-size: 3.5rem; display: block; margin-bottom: 16px; opacity: 0.4; }
+  .empty-state p { font-size: 0.88rem; line-height: 1.6; }
+
+  /* Stats bar */
+  .stats-bar {
+    padding: 10px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 24px; align-items: center;
+  }
+  .stat { font-size: 0.72rem; color: var(--muted); }
+  .stat strong { color: var(--text); font-weight: 500; }
+
+  /* Processing overlay */
+  .processing-overlay {
+    position: absolute; inset: 0;
+    background: rgba(13,13,15,0.85);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px;
+    border-radius: 4px;
+  }
+  .processing-overlay.active { display: flex; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing-overlay p { font-size: 0.85rem; color: var(--muted); }
+
+  /* Batch items */
+  .batch-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; gap: 8px;
+  }
+  .batch-name { font-size: 0.75rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .batch-status { font-size: 0.7rem; white-space: nowrap; }
+  .batch-status.pending { color: var(--muted); }
+  .batch-status.processing { color: var(--accent2); }
+  .batch-status.done { color: var(--success); }
+  .batch-status.error { color: #f87171; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">✂️</div>
+  <h1>Sticker <span>Cutline</span> Generator</h1>
+  <div class="badge">Die-Cut</div>
+</header>
+
+<div class="main">
+  <!-- LEFT PANEL -->
+  <div class="panel">
+
+    <div>
+      <div class="section-label">01 — Upload Sticker</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif">
+        <span class="upload-icon">🖼️</span>
+        <strong>Drop image here or click to upload</strong>
+        <p>PNG with transparency works best<br>JPG, WEBP also supported</p>
+      </div>
+    </div>
+
+    <!-- Batch Upload -->
+    <div>
+      <div class="section-label">01b — Batch Upload (multiple stickers)</div>
+      <label for="batchFileInput" style="display:block;border:2px dashed var(--border);border-radius:14px;padding:18px 20px;text-align:center;cursor:pointer;background:var(--surface);transition:all 0.2s;" id="batchZone">
+        <span style="font-size:1.5rem;display:block;margin-bottom:6px;">📁</span>
+        <strong style="display:block;color:var(--text);font-size:0.85rem;margin-bottom:4px;">Select multiple images</strong>
+        <p style="font-size:0.75rem;color:var(--muted);">Hold Ctrl/Cmd to select many files</p>
+      </label>
+      <input type="file" id="batchFileInput" accept="image/png,image/jpeg,image/webp" multiple style="display:none">
+
+      <div id="batchPanel" style="display:none;margin-top:12px;">
+        <div id="batchList" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;margin-bottom:10px;"></div>
+        <button class="btn-primary" id="batchProcessBtn" style="margin-bottom:8px;">⚙️ Generate All Keylines</button>
+        <button class="btn-secondary" id="batchDownloadBtn" style="display:none;border-color:#ff3333;color:#ff3333;">⬇ Download All as ZIP</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">02 — Cutline Settings</div>
+      <div class="control-group">
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <label>Offset / Margin</label>
+            <span class="slider-val" id="offsetVal">12px</span>
+          </div>
+          <input type="range" id="offsetSlider" min="2" max="60" value="12">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <label>Smoothness</label>
+            <span class="slider-val" id="smoothVal">4</span>
+          </div>
+          <input type="range" id="smoothSlider" min="1" max="20" value="4">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-header">
+            <label>Alpha / Color Threshold</label>
+            <span class="slider-val" id="threshVal">30</span>
+          </div>
+          <input type="range" id="threshSlider" min="1" max="200" value="30">
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="section-label" style="margin-bottom:2px">Background Type</div>
+          <div style="display:flex;gap:6px;">
+            <button class="bg-mode-btn active" data-mode="auto" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid var(--accent);background:rgba(255,95,64,0.12);color:var(--accent);font-size:0.75rem;cursor:pointer;font-family:inherit;">🔍 Auto</button>
+            <button class="bg-mode-btn" data-mode="transparent" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:0.75rem;cursor:pointer;font-family:inherit;">◻ Transparent</button>
+            <button class="bg-mode-btn" data-mode="white" style="flex:1;padding:7px 4px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:0.75rem;cursor:pointer;font-family:inherit;">⬜ White BG</button>
+          </div>
+          <p style="font-size:0.7rem;color:var(--muted);line-height:1.4;" id="bgModeHint">Auto-detects PNG transparency or white background.</p>
+        </div>
+
+          <div class="slider-header">
+            <label>Cutline Stroke Width</label>
+            <span class="slider-val" id="strokeVal">2px</span>
+          </div>
+          <input type="range" id="strokeSlider" min="1" max="12" value="2">
+        </div>
+
+        <div class="color-row">
+          <label>Cutline Colour</label>
+          <div class="presets">
+            <div class="preset-btn active" style="background:#ffffff" data-color="#ffffff" title="White"></div>
+            <div class="preset-btn" style="background:#000000;border:1px solid #444" data-color="#000000" title="Black"></div>
+            <div class="preset-btn" style="background:#ff5f40" data-color="#ff5f40" title="Red-Orange"></div>
+            <div class="preset-btn" style="background:#ffcc00" data-color="#ffcc00" title="Yellow"></div>
+            <div class="preset-btn" style="background:#00cfff" data-color="#00cfff" title="Cyan"></div>
+          </div>
+          <div class="color-swatch" style="background:#ffffff">
+            <input type="color" id="colorPicker" value="#ffffff">
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label>Show original image</label>
+          <div class="toggle on" id="showImageToggle"></div>
+        </div>
+
+        <div class="toggle-row">
+          <label>Show cutline only (export mode)</label>
+          <div class="toggle" id="exportModeToggle"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">03 — Generate & Export</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn-primary" id="generateBtn" disabled>Generate Cutline</button>
+        <div class="btn-row">
+          <button class="btn-secondary" id="exportPngBtn" disabled>⬇ PNG + Cutline</button>
+          <button class="btn-secondary" id="exportSvgBtn" disabled>⬇ SVG Keyline</button>
+        </div>
+        <button class="btn-secondary" id="exportKeylineBtn" disabled style="border-color:#ff3333;color:#ff3333;">✂️ Download Keyline Only (SVG)</button>
+        <p style="font-size:0.68rem;color:var(--muted);line-height:1.5;margin-top:2px;">
+          <strong style="color:#ff3333">Keyline Only</strong> — red cut path on transparent bg, ready for print shop cutting machines.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CANVAS AREA -->
+  <div class="canvas-area">
+    <div class="canvas-toolbar">
+      <span class="zoom-label">Zoom</span>
+      <div class="zoom-btns">
+        <button class="zoom-btn" id="zoomOut">−</button>
+        <button class="zoom-btn" id="zoomReset">⊙</button>
+        <button class="zoom-btn" id="zoomIn">+</button>
+      </div>
+      <div class="status-pill idle" id="statusPill">Ready</div>
+    </div>
+
+    <div class="canvas-viewport" id="viewport">
+      <div class="empty-state" id="emptyState">
+        <span class="big-icon">✂️</span>
+        <p>Upload a sticker image to get started.<br>Die-cut outlines generated in seconds.</p>
+      </div>
+      <div class="canvas-wrapper" id="canvasWrapper" style="display:none">
+        <canvas id="mainCanvas"></canvas>
+        <div class="processing-overlay" id="processingOverlay">
+          <div class="spinner"></div>
+          <p>Tracing cutline…</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat">Size: <strong id="statSize">—</strong></div>
+      <div class="stat">Points: <strong id="statPoints">—</strong></div>
+      <div class="stat">Offset: <strong id="statOffset">—</strong></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let sourceImage = null;
+let cutlinePath = null;
+let zoom = 1;
+let showImage = true;
+let exportMode = false;
+let cutlineColor = '#ffffff';
+let pathPointCount = 0;
+
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+
+// ── Background Mode Buttons ────────────────────────────────────────────────
+const bgHints = {
+  auto: 'Auto-detects PNG transparency or white background.',
+  transparent: 'Use when your PNG has a transparent background.',
+  white: 'Use when your image has a solid white background (JPG, scanned art, etc.)'
+};
+document.querySelectorAll('.bg-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.bg-mode-btn').forEach(b => {
+      b.style.borderColor = 'var(--border)';
+      b.style.background = 'transparent';
+      b.style.color = 'var(--muted)';
+      b.classList.remove('active');
+    });
+    btn.style.borderColor = 'var(--accent)';
+    btn.style.background = 'rgba(255,95,64,0.12)';
+    btn.style.color = 'var(--accent)';
+    btn.classList.add('active');
+    document.getElementById('bgModeHint').textContent = bgHints[btn.dataset.mode];
+  });
+});
+
+// ── Upload ─────────────────────────────────────────────────────────────────
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+function loadFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      sourceImage = img;
+      canvas.width = img.width;
+      canvas.height = img.height;
+
+      // Auto-detect and pre-select bg mode
+      const off2 = document.createElement('canvas');
+      off2.width = img.width; off2.height = img.height;
+      const off2Ctx = off2.getContext('2d');
+      off2Ctx.drawImage(img, 0, 0);
+      const sampleData = off2Ctx.getImageData(0, 0, img.width, img.height);
+      const detected = detectBgMode(sampleData);
+      document.querySelectorAll('.bg-mode-btn').forEach(b => {
+        const match = b.dataset.mode === detected;
+        b.style.borderColor = match ? 'var(--accent)' : 'var(--border)';
+        b.style.background = match ? 'rgba(255,95,64,0.12)' : 'transparent';
+        b.style.color = match ? 'var(--accent)' : 'var(--muted)';
+        b.classList.toggle('active', match);
+      });
+      document.getElementById('bgModeHint').textContent = bgHints[detected] + ' (auto-detected)';
+
+      document.getElementById('emptyState').style.display = 'none';
+      document.getElementById('canvasWrapper').style.display = 'inline-block';
+      document.getElementById('generateBtn').disabled = false;
+      document.getElementById('exportPngBtn').disabled = true;
+      document.getElementById('exportSvgBtn').disabled = true;
+      document.getElementById('exportKeylineBtn').disabled = true;
+      document.getElementById('statSize').textContent = `${img.width} × ${img.height}px`;
+      setStatus('idle', 'Image loaded');
+      cutlinePath = null;
+      silhouetteCanvas = null;
+      pathPointCount = 0;
+      document.getElementById('statPoints').textContent = '—';
+      document.getElementById('statOffset').textContent = '—';
+      drawPreview();
+      fitToViewport();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Sliders ────────────────────────────────────────────────────────────────
+const offsetSlider = document.getElementById('offsetSlider');
+const smoothSlider = document.getElementById('smoothSlider');
+const threshSlider = document.getElementById('threshSlider');
+const strokeSlider = document.getElementById('strokeSlider');
+
+offsetSlider.addEventListener('input', () => { document.getElementById('offsetVal').textContent = offsetSlider.value + 'px'; });
+smoothSlider.addEventListener('input', () => { document.getElementById('smoothVal').textContent = smoothSlider.value; });
+threshSlider.addEventListener('input', () => { document.getElementById('threshVal').textContent = threshSlider.value; });
+strokeSlider.addEventListener('input', () => { document.getElementById('strokeVal').textContent = strokeSlider.value + 'px'; if (cutlinePath) drawPreview(); });
+
+// ── Colour ────────────────────────────────────────────────────────────────
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    cutlineColor = btn.dataset.color;
+    document.getElementById('colorPicker').value = cutlineColor;
+    document.querySelector('.color-swatch').style.background = cutlineColor;
+    if (cutlinePath) drawPreview();
+  });
+});
+document.getElementById('colorPicker').addEventListener('input', e => {
+  cutlineColor = e.target.value;
+  document.querySelector('.color-swatch').style.background = cutlineColor;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  if (cutlinePath) drawPreview();
+});
+
+// ── Toggles ───────────────────────────────────────────────────────────────
+document.getElementById('showImageToggle').addEventListener('click', function() {
+  showImage = !showImage;
+  this.classList.toggle('on', showImage);
+  if (cutlinePath || sourceImage) drawPreview();
+});
+document.getElementById('exportModeToggle').addEventListener('click', function() {
+  exportMode = !exportMode;
+  this.classList.toggle('on', exportMode);
+  if (cutlinePath || sourceImage) drawPreview();
+});
+
+// ── Generate ──────────────────────────────────────────────────────────────
+document.getElementById('generateBtn').addEventListener('click', generateCutline);
+
+async function generateCutline() {
+  if (!sourceImage) return;
+  setStatus('processing', 'Tracing…');
+  document.getElementById('processingOverlay').classList.add('active');
+  document.getElementById('generateBtn').disabled = true;
+
+  // Give browser a frame to show spinner
+  await new Promise(r => setTimeout(r, 50));
+
+  try {
+    const offset = parseInt(offsetSlider.value);
+    const smooth = parseInt(smoothSlider.value);
+    const thresh = parseInt(threshSlider.value);
+
+    // Draw source to offscreen canvas to read pixels
+    const off = document.createElement('canvas');
+    off.width = sourceImage.width;
+    off.height = sourceImage.height;
+    const offCtx = off.getContext('2d');
+    offCtx.drawImage(sourceImage, 0, 0);
+    const imgData = offCtx.getImageData(0, 0, off.width, off.height);
+
+    // Build alpha mask
+    const bgMode = document.querySelector('.bg-mode-btn.active')?.dataset.mode || 'auto';
+    const mask = buildAlphaMask(imgData, thresh, bgMode);
+
+    // Dilate mask by offset pixels
+    const dilated = dilateMask(mask, off.width, off.height, offset);
+
+    // Trace contour
+    const contour = marchingSquaresContour(dilated, off.width, off.height);
+
+    // Smooth
+    const smoothed = smoothContour(contour, smooth);
+
+    cutlinePath = smoothed;
+    pathPointCount = smoothed.length;
+
+    // Build fixed 5px silhouette (non-configurable)
+    silhouetteCanvas = buildSilhouetteCanvas(imgData, bgMode);
+
+    document.getElementById('statPoints').textContent = pathPointCount;
+    document.getElementById('statOffset').textContent = offset + 'px';
+
+    drawPreview();
+    setStatus('done', 'Cutline ready ✓');
+    document.getElementById('exportPngBtn').disabled = false;
+    document.getElementById('exportSvgBtn').disabled = false;
+    document.getElementById('exportKeylineBtn').disabled = false;
+  } catch(e) {
+    setStatus('idle', 'Error — try different settings');
+    console.error(e);
+  }
+
+  document.getElementById('processingOverlay').classList.remove('active');
+  document.getElementById('generateBtn').disabled = false;
+}
+
+// ── Auto-detect image background type ─────────────────────────────────────
+function detectBgMode(imgData) {
+  const { width, height, data } = imgData;
+  // Sample corners and edges for transparency
+  const corners = [
+    0, (width-1), (height-1)*width, (height-1)*width+(width-1),
+    Math.floor(width/2), Math.floor(height/2)*width
+  ];
+  let hasRealAlpha = false;
+  for (const idx of corners) {
+    if (data[idx*4+3] < 240) { hasRealAlpha = true; break; }
+  }
+  if (hasRealAlpha) return 'transparent';
+
+  // Check corners for near-white
+  let whiteCorners = 0;
+  for (const idx of corners.slice(0,4)) {
+    const r=data[idx*4], g=data[idx*4+1], b=data[idx*4+2];
+    if (r>230 && g>230 && b>230) whiteCorners++;
+  }
+  return whiteCorners >= 3 ? 'white' : 'transparent';
+}
+
+// ── Alpha Mask ─────────────────────────────────────────────────────────────
+function buildAlphaMask(imgData, threshold, mode) {
+  const { width, height, data } = imgData;
+  const mask = new Uint8Array(width * height);
+
+  // Resolve auto mode
+  if (mode === 'auto') mode = detectBgMode(imgData);
+
+  if (mode === 'transparent') {
+    // Use alpha channel
+    for (let i = 0; i < width * height; i++) {
+      mask[i] = data[i*4+3] > threshold ? 1 : 0;
+    }
+  } else {
+    // White background: flood-fill from corners to find background,
+    // then everything NOT background is sticker content.
+    // Step 1: build raw non-white mask
+    const whiteTolerance = 256 - threshold; // threshold slider inverted for white mode
+    for (let i = 0; i < width * height; i++) {
+      const r=data[i*4], g=data[i*4+1], b=data[i*4+2];
+      // Consider pixel background if all channels are near-white
+      mask[i] = (r >= whiteTolerance && g >= whiteTolerance && b >= whiteTolerance) ? 0 : 1;
+    }
+
+    // Step 2: flood-fill background from all 4 corners to clean up
+    // isolated white interior regions (e.g. white cow body)
+    const bgMark = new Uint8Array(width * height);
+    const queue = [];
+    const seedCorners = [
+      [0,0],[width-1,0],[0,height-1],[width-1,height-1],
+      [Math.floor(width/2),0],[0,Math.floor(height/2)],
+      [width-1,Math.floor(height/2)],[Math.floor(width/2),height-1]
+    ];
+    for (const [sx,sy] of seedCorners) {
+      const idx = sy*width+sx;
+      if (mask[idx]===0 && !bgMark[idx]) {
+        bgMark[idx]=1; queue.push(idx);
+      }
+    }
+    // BFS flood fill on background pixels
+    let head=0;
+    while(head < queue.length) {
+      const idx = queue[head++];
+      const x = idx % width, y = Math.floor(idx/width);
+      for (const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) {
+        if (nx<0||nx>=width||ny<0||ny>=height) continue;
+        const nidx = ny*width+nx;
+        if (mask[nidx]===0 && !bgMark[nidx]) {
+          bgMark[nidx]=1; queue.push(nidx);
+        }
+      }
+    }
+
+    // Step 3: final mask = non-background pixels only
+    for (let i = 0; i < width*height; i++) {
+      // Pixel is sticker if: it's non-white OR it's white but not reachable from bg
+      mask[i] = (mask[i]===1 || (mask[i]===0 && !bgMark[i])) ? 1 : 0;
+    }
+  }
+
+  return mask;
+}
+
+// ── Dilation ──────────────────────────────────────────────────────────────
+function dilateMask(mask, w, h, radius) {
+  const out = new Uint8Array(w * h);
+  const r2 = radius * radius;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (mask[y * w + x] === 1) {
+        // Fill circle of radius around this pixel
+        const x0 = Math.max(0, x - radius);
+        const x1 = Math.min(w - 1, x + radius);
+        const y0 = Math.max(0, y - radius);
+        const y1 = Math.min(h - 1, y + radius);
+        for (let ny = y0; ny <= y1; ny++) {
+          for (let nx = x0; nx <= x1; nx++) {
+            const dx = nx - x, dy = ny - y;
+            if (dx*dx + dy*dy <= r2) out[ny * w + nx] = 1;
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// ── Marching Squares Contour ──────────────────────────────────────────────
+function marchingSquaresContour(mask, w, h) {
+  // Find starting edge pixel
+  let startX = -1, startY = -1;
+  outer: for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (mask[y * w + x] === 1 && mask[(y-1) * w + x] === 0) {
+        startX = x; startY = y; break outer;
+      }
+    }
+  }
+  if (startX === -1) return [];
+
+  const points = [];
+  const visited = new Set();
+  let cx = startX, cy = startY;
+  // Direction: 0=right,1=down,2=left,3=up
+  let dir = 0;
+
+  const dx = [1, 0, -1, 0];
+  const dy = [0, 1, 0, -1];
+  const turnLeft = [3, 0, 1, 2];
+  const turnRight = [1, 2, 3, 0];
+
+  const inBounds = (x, y) => x >= 0 && x < w && y >= 0 && y < h;
+  const isFilled = (x, y) => inBounds(x, y) && mask[y * w + x] === 1;
+
+  let maxIter = w * h * 2;
+  let iter = 0;
+
+  do {
+    const key = `${cx},${cy}`;
+    points.push([cx, cy]);
+
+    // Try turning left first (follow outer boundary)
+    const ld = turnLeft[dir];
+    const lx = cx + dx[ld], ly = cy + dy[ld];
+    if (isFilled(lx, ly)) {
+      dir = ld; cx = lx; cy = ly;
+    } else {
+      const fx = cx + dx[dir], fy = cy + dy[dir];
+      if (isFilled(fx, fy)) {
+        cx = fx; cy = fy;
+      } else {
+        dir = turnRight[dir];
+      }
+    }
+
+    iter++;
+    if (iter > maxIter) break;
+  } while ((cx !== startX || cy !== startY) && iter < maxIter);
+
+  return points;
+}
+
+// ── Smooth Contour ─────────────────────────────────────────────────────────
+function smoothContour(pts, passes) {
+  if (pts.length < 4) return pts;
+  let result = pts;
+  for (let p = 0; p < passes; p++) {
+    const next = [];
+    const n = result.length;
+    for (let i = 0; i < n; i++) {
+      const prev = result[(i - 1 + n) % n];
+      const curr = result[i];
+      const nxt = result[(i + 1) % n];
+      next.push([
+        0.25 * prev[0] + 0.5 * curr[0] + 0.25 * nxt[0],
+        0.25 * prev[1] + 0.5 * curr[1] + 0.25 * nxt[1]
+      ]);
+    }
+    result = next;
+  }
+  return result;
+}
+
+// ── Fixed Silhouette (5px, always on, non-configurable) ───────────────────
+const SILHOUETTE_PX = 5;
+const SILHOUETTE_COLOR = '#ffffff';
+
+// Returns an offscreen canvas with a solid white silhouette of the sticker,
+// expanded by SILHOUETTE_PX using the same dilation approach as the cutline.
+function buildSilhouetteCanvas(imgData, bgMode) {
+  const { width, height } = imgData;
+  const thresh = parseInt(threshSlider.value);
+  const mode = bgMode || document.querySelector('.bg-mode-btn.active')?.dataset.mode || 'auto';
+  const mask = buildAlphaMask(imgData, thresh, mode);
+  const dilated = dilateMask(mask, width, height, SILHOUETTE_PX);
+
+  const sil = document.createElement('canvas');
+  sil.width = width; sil.height = height;
+  const sCtx = sil.getContext('2d');
+  const silImg = sCtx.createImageData(width, height);
+  for (let i = 0; i < width * height; i++) {
+    silImg.data[i*4]   = 255; // R
+    silImg.data[i*4+1] = 255; // G
+    silImg.data[i*4+2] = 255; // B
+    silImg.data[i*4+3] = dilated[i] ? 255 : 0;
+  }
+  sCtx.putImageData(silImg, 0, 0);
+  return sil;
+}
+
+let silhouetteCanvas = null; // cached after generate
+
+
+function drawPreview() {
+  if (!sourceImage) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Checkerboard bg for transparency preview
+  if (!exportMode) {
+    const size = 16;
+    for (let y = 0; y < canvas.height; y += size) {
+      for (let x = 0; x < canvas.width; x += size) {
+        ctx.fillStyle = ((x / size + y / size) % 2 === 0) ? '#1a1a1f' : '#222228';
+        ctx.fillRect(x, y, size, size);
+      }
+    }
+  }
+
+  // Layer 1: fixed 5px white silhouette (always on, non-configurable)
+  if (silhouetteCanvas) {
+    ctx.drawImage(silhouetteCanvas, 0, 0);
+  }
+
+  // Layer 2: original sticker image
+  if (showImage) {
+    ctx.drawImage(sourceImage, 0, 0);
+  }
+
+  // Layer 3: cutline stroke on top
+  if (cutlinePath && cutlinePath.length > 2) {
+    ctx.beginPath();
+    ctx.moveTo(cutlinePath[0][0], cutlinePath[0][1]);
+    for (let i = 1; i < cutlinePath.length; i++) {
+      ctx.lineTo(cutlinePath[i][0], cutlinePath[i][1]);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = cutlineColor;
+    ctx.lineWidth = parseInt(strokeSlider.value);
+    ctx.stroke();
+  }
+}
+
+
+// ── Export ────────────────────────────────────────────────────────────────
+// ── Export Modal ──────────────────────────────────────────────────────────
+// Opens an export window outside the iframe sandbox so downloads work
+// both inside Claude and when self-hosted.
+function openExportWindow(dataUrl, filename, mimeType) {
+  // Try standard anchor download first (works when self-hosted)
+  try {
+    const a = document.createElement('a');
+    a.download = filename;
+    a.href = dataUrl;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch(e) {}
+
+  // Always also open in new tab as reliable fallback
+  // (user right-clicks → Save As, or browser auto-downloads)
+  const win = window.open('', '_blank');
+  if (!win) {
+    showExportModal(dataUrl, filename, mimeType);
+    return;
+  }
+  if (mimeType === 'image/png') {
+    win.document.write(`<!DOCTYPE html><html><head><title>${filename}</title>
+      <style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;color:#eee;}
+      img{max-width:90vw;max-height:80vh;border:1px solid #333;}
+      p{margin-top:16px;font-size:13px;opacity:0.6;}a{color:#ff5f40;}</style></head>
+      <body><img src="${dataUrl}"><p>Right-click the image → <strong>Save image as…</strong> to download as <code>${filename}</code></p></body></html>`);
+  } else {
+    const escaped = dataUrl.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    win.document.write(`<!DOCTYPE html><html><head><title>${filename}</title>
+      <style>body{margin:0;background:#111;font-family:monospace;color:#cfc;padding:24px;}
+      pre{white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.5;}
+      .bar{background:#1a1a1a;padding:12px 16px;border-bottom:1px solid #333;display:flex;align-items:center;gap:12px;margin:-24px -24px 24px;}
+      .bar span{font-family:sans-serif;color:#eee;font-size:13px;flex:1;}
+      button{background:#ff5f40;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;}</style></head>
+      <body><div class="bar"><span>📄 ${filename} — Select All then copy, or use the button</span>
+      <button onclick="navigator.clipboard.writeText(document.getElementById('code').innerText).then(()=>this.textContent='Copied ✓')">Copy SVG</button></div>
+      <pre id="code">${escaped}</pre></body></html>`);
+  }
+  win.document.close();
+}
+
+function showExportModal(dataUrl, filename, mimeType) {
+  // Fallback if window.open is blocked — show inline modal
+  let modal = document.getElementById('exportModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'exportModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    modal.innerHTML = `<div style="background:#161619;border:1px solid #2a2a30;border-radius:16px;padding:28px;max-width:480px;width:90%;font-family:sans-serif;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <strong style="color:#f0ede8;font-size:1rem;" id="modalTitle">Export</strong>
+        <button onclick="document.getElementById('exportModal').remove()" style="background:none;border:none;color:#6b6b75;font-size:1.4rem;cursor:pointer;">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>`;
+    document.body.appendChild(modal);
+  }
+  const body = modal.querySelector('#modalBody');
+  modal.querySelector('#modalTitle').textContent = `Save: ${filename}`;
+  if (mimeType === 'image/png') {
+    body.innerHTML = `<img src="${dataUrl}" style="max-width:100%;border-radius:8px;margin-bottom:12px;"><p style="color:#6b6b75;font-size:13px;">Right-click the image above → <strong style="color:#f0ede8">Save image as…</strong></p>`;
+  } else {
+    const text = atob(dataUrl.split(',')[1]);
+    body.innerHTML = `<textarea readonly style="width:100%;height:160px;background:#0d0d0f;color:#4ade80;border:1px solid #2a2a30;border-radius:8px;padding:10px;font-size:10px;font-family:monospace;resize:none;">${text}</textarea>
+    <button onclick="navigator.clipboard.writeText(this.previousElementSibling.value).then(()=>this.textContent='Copied ✓')" style="margin-top:10px;width:100%;padding:10px;background:#ff5f40;color:white;border:none;border-radius:8px;cursor:pointer;font-family:sans-serif;font-weight:600;">Copy SVG Code</button>
+    <p style="color:#6b6b75;font-size:12px;margin-top:8px;">Paste into a new file and save as <code style="color:#ffcc00">${filename}</code></p>`;
+  }
+  modal.style.display = 'flex';
+}
+
+document.getElementById('exportPngBtn').addEventListener('click', () => {
+  const expCanvas = document.createElement('canvas');
+  expCanvas.width = canvas.width;
+  expCanvas.height = canvas.height;
+  const expCtx = expCanvas.getContext('2d');
+
+  // Layer 1: fixed 5px white silhouette
+  if (silhouetteCanvas) expCtx.drawImage(silhouetteCanvas, 0, 0);
+
+  // Layer 2: original image
+  expCtx.drawImage(sourceImage, 0, 0);
+
+  // Layer 3: cutline
+  if (cutlinePath && cutlinePath.length > 2) {
+    expCtx.beginPath();
+    expCtx.moveTo(cutlinePath[0][0], cutlinePath[0][1]);
+    for (let i = 1; i < cutlinePath.length; i++) expCtx.lineTo(cutlinePath[i][0], cutlinePath[i][1]);
+    expCtx.closePath();
+    expCtx.strokeStyle = cutlineColor;
+    expCtx.lineWidth = parseInt(strokeSlider.value);
+    expCtx.stroke();
+  }
+  const dataUrl = expCanvas.toDataURL('image/png');
+  openExportWindow(dataUrl, 'sticker-with-cutline.png', 'image/png');
+});
+
+// ── Shared SVG path builder ───────────────────────────────────────────────
+function buildSvgPath() {
+  const w = canvas.width, h = canvas.height;
+  let d = `M ${cutlinePath[0][0].toFixed(2)} ${cutlinePath[0][1].toFixed(2)}`;
+  for (let i = 1; i < cutlinePath.length; i++) {
+    d += ` L ${cutlinePath[i][0].toFixed(2)} ${cutlinePath[i][1].toFixed(2)}`;
+  }
+  return { d: d + ' Z', w, h };
+}
+
+// SVG with image + cutline overlay (reference copy for designer)
+document.getElementById('exportSvgBtn').addEventListener('click', () => {
+  if (!cutlinePath || cutlinePath.length < 2) return;
+  const { d, w, h } = buildSvgPath();
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <!-- Sticker Cutline | Offset:${offsetSlider.value}px Smooth:${smoothSlider.value} -->
+  <!-- Layer: cutline path (stroke only, no fill) -->
+  <path id="cutline" d="${d}"
+    fill="none"
+    stroke="${cutlineColor}"
+    stroke-width="${parseInt(strokeSlider.value)}"
+    stroke-linejoin="round"
+    stroke-linecap="round"/>
+</svg>`;
+  const b64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+  openExportWindow(b64, 'sticker-cutline.svg', 'image/svg+xml');
+});
+
+// KEYLINE ONLY — red cut path, clean SVG valid for Adobe Illustrator
+function buildKeylineSVG(path, w, h) {
+  let d = `M ${path[0][0].toFixed(2)} ${path[0][1].toFixed(2)}`;
+  for (let i = 1; i < path.length; i++) d += ` L ${path[i][0].toFixed(2)} ${path[i][1].toFixed(2)}`;
+  d += ' Z';
+  // Clean SVG 1.1 — no inkscape/sodipodi namespaces, fully Illustrator-compatible
+  return `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1"
+     xmlns="http://www.w3.org/2000/svg"
+     width="${w}px" height="${h}px"
+     viewBox="0 0 ${w} ${h}"
+     xml:space="preserve">
+  <!--
+    STICKER CUT PATH / KEYLINE
+    Stroke: #FF0000 (pure red), 1pt hairline, no fill
+    Offset: ${offsetSlider.value}px | Smoothing: ${smoothSlider.value}
+    Compatible with: Adobe Illustrator, Roland RIP, Mimaki, Epson CutContour
+  -->
+  <g id="CutContour">
+    <path d="${d}" fill="none" stroke="#FF0000" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>`;
+}
+
+document.getElementById('exportKeylineBtn').addEventListener('click', () => {
+  if (!cutlinePath || cutlinePath.length < 2) return;
+  const { d, w, h } = buildSvgPath();
+  const svg = buildKeylineSVG(cutlinePath, w, h);
+  const b64 = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+  openExportWindow(b64, 'keyline-cutpath.svg', 'image/svg+xml');
+});
+
+// ── Batch Processing ──────────────────────────────────────────────────────
+let batchQueue = []; // [{file, name, status, svg}]
+
+document.getElementById('batchFileInput').addEventListener('change', function() {
+  const files = Array.from(this.files);
+  if (!files.length) return;
+  batchQueue = files.map(f => ({ file: f, name: f.name.replace(/\.[^.]+$/, ''), status: 'pending', svg: null }));
+  renderBatchQueue();
+  document.getElementById('batchPanel').style.display = 'block';
+  document.getElementById('batchProcessBtn').disabled = false;
+  document.getElementById('batchDownloadBtn').style.display = 'none';
+});
+
+function renderBatchQueue() {
+  const list = document.getElementById('batchList');
+  list.innerHTML = batchQueue.map((item, i) => `
+    <div class="batch-item" id="bitem-${i}">
+      <span class="batch-name">${item.name}</span>
+      <span class="batch-status ${item.status}">${
+        item.status === 'pending' ? '⏳ Pending' :
+        item.status === 'processing' ? '⚙️ Processing…' :
+        item.status === 'done' ? '✅ Done' : '❌ Error'
+      }</span>
+    </div>`).join('');
+}
+
+document.getElementById('batchProcessBtn').addEventListener('click', async () => {
+  document.getElementById('batchProcessBtn').disabled = true;
+  document.getElementById('batchDownloadBtn').style.display = 'none';
+  const offset = parseInt(offsetSlider.value);
+  const smooth = parseInt(smoothSlider.value);
+  const thresh = parseInt(threshSlider.value);
+  const bgMode = document.querySelector('.bg-mode-btn.active')?.dataset.mode || 'auto';
+
+  for (let i = 0; i < batchQueue.length; i++) {
+    batchQueue[i].status = 'processing';
+    renderBatchQueue();
+    await new Promise(r => setTimeout(r, 20));
+
+    try {
+      const imgData = await loadImageData(batchQueue[i].file);
+      const mode = bgMode === 'auto' ? detectBgMode(imgData) : bgMode;
+      const mask = buildAlphaMask(imgData, thresh, mode);
+      const dilated = dilateMask(mask, imgData.width, imgData.height, offset);
+      const contour = marchingSquaresContour(dilated, imgData.width, imgData.height);
+      const smoothed = smoothContour(contour, smooth);
+      if (smoothed.length < 3) throw new Error('No contour found');
+      batchQueue[i].svg = buildKeylineSVG(smoothed, imgData.width, imgData.height);
+      batchQueue[i].status = 'done';
+    } catch(e) {
+      batchQueue[i].status = 'error';
+    }
+    renderBatchQueue();
+  }
+
+  const anyDone = batchQueue.some(b => b.status === 'done');
+  if (anyDone) document.getElementById('batchDownloadBtn').style.display = 'block';
+  document.getElementById('batchProcessBtn').disabled = false;
+  setStatus('done', `Batch done — ${batchQueue.filter(b=>b.status==='done').length}/${batchQueue.length} keylines`);
+});
+
+function loadImageData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const cx = c.getContext('2d');
+        cx.drawImage(img, 0, 0);
+        resolve(cx.getImageData(0, 0, img.width, img.height));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('batchDownloadBtn').addEventListener('click', async () => {
+  const done = batchQueue.filter(b => b.status === 'done');
+  if (!done.length) return;
+
+  // Load JSZip dynamically
+  if (!window.JSZip) {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    document.head.appendChild(script);
+    await new Promise(r => script.onload = r);
+  }
+
+  const zip = new JSZip();
+  done.forEach(item => zip.file(`${item.name}-keyline.svg`, item.svg));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+
+  // Open in new tab as fallback for iframe sandbox
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(`<!DOCTYPE html><html><head><title>Download Keylines</title>
+      <style>body{background:#111;color:#eee;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;}
+      a{background:#ff5f40;color:white;padding:14px 28px;border-radius:10px;text-decoration:none;font-weight:700;font-size:1rem;}
+      p{color:#888;font-size:13px;}</style></head>
+      <body><p>Your ${done.length} keyline SVG${done.length>1?'s are':' is'} ready.</p>
+      <a href="${url}" download="sticker-keylines.zip">⬇ Download ZIP (${done.length} SVGs)</a>
+      <p>Click the button above to save the ZIP file.</p></body></html>`);
+    win.document.close();
+  } else {
+    const a = document.createElement('a');
+    a.href = url; a.download = 'sticker-keylines.zip';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+});
+
+// ── Zoom ──────────────────────────────────────────────────────────────────
+document.getElementById('zoomIn').addEventListener('click', () => { zoom = Math.min(4, zoom + 0.25); applyZoom(); });
+document.getElementById('zoomOut').addEventListener('click', () => { zoom = Math.max(0.1, zoom - 0.25); applyZoom(); });
+document.getElementById('zoomReset').addEventListener('click', () => { fitToViewport(); });
+
+function applyZoom() {
+  document.getElementById('canvasWrapper').style.transform = `scale(${zoom})`;
+}
+
+function fitToViewport() {
+  const vp = document.getElementById('viewport');
+  const maxW = vp.clientWidth - 80;
+  const maxH = vp.clientHeight - 80;
+  if (!sourceImage) return;
+  zoom = Math.min(maxW / canvas.width, maxH / canvas.height, 1);
+  applyZoom();
+}
+
+// ── Status ─────────────────────────────────────────────────────────────────
+function setStatus(type, msg) {
+  const pill = document.getElementById('statusPill');
+  pill.className = 'status-pill ' + type;
+  pill.textContent = msg;
+}
+</script>
+</body>
+</html>
